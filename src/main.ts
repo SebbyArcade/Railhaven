@@ -46,6 +46,9 @@ import { buyFishing, FISHING } from './economy/upgrades.ts';
 import { checkStuck } from './economy/nofail.ts';
 import { ashford, compass, missionsOf, msOf, recommendedBuild, swapMission } from './progress/missions.ts';
 import { missionPill } from './ui/story.ts';
+import { initXp, PERKS, type PerkKey, takePick } from './progress/xp.ts';
+import { claimable, claimChallenge, claimDaily, openCrate, progressOf, qsOf, swapChallenge } from './progress/quests.ts';
+let pickShown = false;
 import { gameHtml } from './ui/gamecard.ts';
 import { decodeLegacy, importLegacy, isLegacy } from './save/legacy.ts';
 import { LESSONS, lessonOn, lessonText, skipLessons } from './progress/lessons.ts';
@@ -284,6 +287,12 @@ cardEl.onclick = e => {
   if (b.dataset.act === 'loadold') { const t = oldSave(); if (t) void bringOver(t); return; }
   if (b.dataset.act === 'loadpaste') { const t = (cardEl.querySelector('#pasteCode') as HTMLTextAreaElement | null)?.value ?? ''; if (t.trim()) void bringOver(t); else toast('Paste the code first'); return; }
   if (b.dataset.go !== undefined) { goMission(+b.dataset.go); return; }
+  if (b.dataset.act === 'claimch') { const q = qsOf(game).ch[+b.dataset.i!], why = claimChallenge(game, +b.dataset.i!); toast(why || `🎯 Challenge done! +${q?.xp} XP · +${fmtMoney(q?.cash ?? 0)}`); renderCard(); return; }
+  if (b.dataset.act === 'swapch') { const why = swapChallenge(game, +b.dataset.i!); toast(why || '🎯 New challenge'); renderCard(); return; }
+  if (b.dataset.act === 'claimday') { const q = qsOf(game).day?.tasks[+b.dataset.i!], why = claimDaily(game, +b.dataset.i!); toast(why || `📅 Task done! +${q?.xp} XP · one step on the week`); renderCard(); return; }
+  if (b.dataset.act === 'crate') { const why = openCrate(game); toast(why || '📦 Crate opened!'); if (!why && initXp(game).picks.length) openCard({ kind: 'story', id: 0, page: 'pick' }); else renderCard(); return; }
+  if (b.dataset.act === 'pick') { const k = b.dataset.k as PerkKey, why = takePick(game, k); toast(why || `🎁 ${PERKS[k].name}: ${k === 'cash' ? 'grant paid' : PERKS[k].text.toLowerCase()}`, 3500); if (!why) openCard({ kind: 'story', id: 0, page: initXp(game).picks.length ? 'pick' : 'mile' }); return; }
+  if (b.dataset.act === 'mile') { openCard({ kind: 'story', id: 0, page: 'mile' }); return; }
   if (b.dataset.act === 'swap') { const why = swapMission(game, +b.dataset.m!); toast(why || `🎯 New mission: ${msOf(game).main?.title}`); renderCard(); return; }
   const bld = game.s.buildings?.find(x => x.id === +(b.dataset.id ?? -1));
   if (b.dataset.act === 'page' && tools.card) { openCard({ ...tools.card, page: b.dataset.page || undefined } as Card); return; }
@@ -641,6 +650,8 @@ function updateUi() {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#bar [data-mode]')) b.classList.toggle('on', b.dataset.mode === tools.mode || (b.dataset.mode === 'train' && tools.card?.kind === 'fleet'));
   $('buildBtn').classList.toggle('on', tools.mode === 'build' || menuOpen);
   $('mapBtn').classList.toggle('on', tools.card?.kind === 'map' || !!tools.view);
+  $('questBtn').classList.toggle('on', tools.card?.kind === 'story');
+  { const n = claimable(game), qb = $('questBtn').querySelector('.qb')!, t = n ? String(n) : ''; if (qb.textContent !== t) qb.textContent = t; }
   $('shipsBtn').classList.toggle('on', tools.card?.kind === 'ships');
   const docks = (game.s.buildings ?? []).some(b => b.kind === 'dock') || !!game.s.ships?.length;
   if ($('shipsBtn').style.display !== (docks ? '' : 'none')) $('shipsBtn').style.display = docks ? '' : 'none';
@@ -690,7 +701,10 @@ function frame(now: number) {
     lastCard = Math.floor(now / 1000);
     checkArrivals(game); // islands just reached queue their arrival card
     const M = msOf(game); // a new act opens its card once nothing else is open
+    const day = new Date(), key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    game.today = key(day); game.week = key(new Date(day.getFullYear(), day.getMonth(), day.getDate() - (day.getDay() + 6) % 7)); // 📅 the daily timetable follows your calendar
     if (M.actNew && !tools.card && tools.mode === 'pan' && !menuOpen && !tools.againOn()) { M.actNew = false; openCard({ kind: 'story', id: 0, page: 'act' }); }
+    else if (initXp(game).picks.length && !lessonOn(game) && !onHome() && !pickShown && !tools.card && tools.mode === 'pan' && !menuOpen && !tools.againOn()) { pickShown = true; openCard({ kind: 'story', id: 0, page: 'pick' }); } // 🏅 a milestone: its pick, once (the badge keeps it after)
     else if ((game.arrived?.length || game.reported?.length) && (lessonOn(game) || onHome())) { game.arrived = []; game.reported = []; }
     else if (game.arrived?.length && !tools.card && tools.mode === 'pan' && !menuOpen && !tools.againOn()) openCard({ kind: 'isle', id: game.arrived.shift()!, fresh: true }); // 🏝 a new island
     else if (game.reported?.length && !tools.card && (tools.mode === 'pan' || tools.mode === 'scout') && !tools.scout && !menuOpen && !tools.againOn()) { // 🧭 a scout is back: its report
@@ -735,6 +749,12 @@ $('shipsBtn').onclick = () => {
   c.z = Math.max(0.15, Math.min(1.4, 0.8 * fw / ((Math.max(...xs) - Math.min(...xs) + 6) * 32), 0.8 * fh / ((Math.max(...ys) - Math.min(...ys) + 6) * 32)));
   c.x = ((Math.min(...xs) + Math.max(...xs)) / 2 + 2) * 32 + (wide ? 190 / c.z : 0); c.y = ((Math.min(...ys) + Math.max(...ys)) / 2 + 1) * 32 + (wide ? 0 : (view.h / 2 - fh / 2 - 60) / c.z);
 };
+$('questBtn').onclick = () => {
+  if (tools.card?.kind === 'story') { closeCard(); return; }
+  menuOpen = false; tools.mode = 'pan'; tools.cancel();
+  const S = qsOf(game), page = initXp(game).picks.length ? 'pick' : S.ch.some(q => progressOf(game, q).done) ? 'chal' : claimable(game) ? 'daily' : undefined;
+  openCard({ kind: 'story', id: 0, page });
+};
 $('mapBtn').onclick = () => { if (tools.card?.kind === 'map') { closeCard(); return; } menuOpen = false; tools.mode = 'pan'; tools.cancel(); openCard({ kind: 'map', id: 0 }); };
 cardEl.addEventListener('input', e => {
   const q = (e.target as HTMLInputElement); if (q.id !== 'mapQ') return;
@@ -746,7 +766,9 @@ cardEl.addEventListener('input', e => {
   }
 });
 // 📋 the Railway level chip opens the Orders board
-hud.onclick = e => { if ((e.target as HTMLElement).closest('[data-orders]')) { if (tools.card?.kind === 'orders') closeCard(); else { menuOpen = false; tools.mode = 'pan'; tools.cancel(); openCard({ kind: 'orders', id: 0 }); } } };
+hud.onclick = e => {
+  if ((e.target as HTMLElement).closest('[data-mile]')) { if (tools.card?.kind === 'story' && (tools.card.page === 'mile' || tools.card.page === 'pick')) closeCard(); else { menuOpen = false; tools.mode = 'pan'; tools.cancel(); openCard({ kind: 'story', id: 0, page: initXp(game).picks.length ? 'pick' : 'mile' }); } return; }
+  if ((e.target as HTMLElement).closest('[data-orders]')) { if (tools.card?.kind === 'orders') closeCard(); else { menuOpen = false; tools.mode = 'pan'; tools.cancel(); openCard({ kind: 'orders', id: 0 }); } } };
 // no money piles up while nobody is playing: after 3 minutes without a touch the game pauses until the next one (Sébastien)
 const IDLE_S = 180, pausedEl = $('paused');
 let lastTouch = performance.now();

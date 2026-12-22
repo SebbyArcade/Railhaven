@@ -3,6 +3,7 @@ import { ACTS, actOf, ashford, compass, type Mission, msOf, progress, reachedIsl
 import { islandSpec, SPEC_TEXT } from '../world/specialty.ts';
 import { islandKnown } from '../world/fog.ts';
 import { fmtMoney } from './hud.ts';
+import { challengesHtml, dailyHtml, milestonesHtml, pickHtml, questTabs } from './quests.ts';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const bar = (f: number, col: string) => `<div class="bar"><i style="width:${Math.round(Math.min(1, Math.max(0, f)) * 100)}%;background:${col}"></i></div>`;
@@ -29,7 +30,11 @@ export function storyHtml(g: Game, page?: string): string {
       + `<small>Your next mission sits under the top bar. It follows your game: tap Go › and it shows you where.</small></div>`
       + `<button class="act" data-act="close">🚂 Let's go</button>`;
   }
-  let h = `<div class="head"><b class="big">${A.icon}</b><div><h2>Act ${act} · ${A.title}</h2><span class="chip2">⭐ Railway level ${L}</span> <span class="chip2">${M.done.length || !(g.s.orders ?? 0) ? `✅ ${M.done.length} mission${M.done.length === 1 ? '' : 's'} done` : `📋 ${g.s.orders} order${g.s.orders === 1 ? '' : 's'} filled`}</span></div></div>`;
+  if (page === 'pick') return pickHtml(g);
+  if (page === 'chal') return questTabs(g, page) + challengesHtml(g);
+  if (page === 'daily') return questTabs(g, page) + dailyHtml(g);
+  if (page === 'mile') return questTabs(g, page) + milestonesHtml(g);
+  let h = (page ? '' : questTabs(g, '')) + `<div class="head"><b class="big">${A.icon}</b><div><h2>Act ${act} · ${A.title}</h2><span class="chip2">⭐ Railway level ${L}</span> <span class="chip2">${M.done.length || !(g.s.orders ?? 0) ? `✅ ${M.done.length} mission${M.done.length === 1 ? '' : 's'} done` : `📋 ${g.s.orders} order${g.s.orders === 1 ? '' : 's'} filled`}</span></div></div>`;
   if (page === 'journal') {
     h += `<h3>📜 Journal</h3>`;
     for (const d of [...M.done].reverse().slice(0, 12)) h += `<div class="row"><b class="ico">✅</b><div class="grow"><div class="line"><span>${esc(d.title)}</span><span>+${fmtMoney(d.reward)}</span></div><small>minute ${d.min}</small></div></div>`;

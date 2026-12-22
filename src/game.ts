@@ -20,6 +20,7 @@ import { blockedPieces } from './track/breaks.ts';
 import { networkKey, relocate, snapshot } from './trains/relocate.ts';
 import { say } from './core/news.ts';
 import { startSweeps } from './world/landfall.ts';
+import { counts } from './progress/xp.ts';
 
 export const START_MONEY = 12000;
 export const START_REVEAL = 9;
@@ -88,6 +89,7 @@ export function newGame(seed = Math.floor(Math.random() * 1e6), mapV = MAP_VERSI
   };
   const g = assemble(s);
   reveal(g, world.cx, world.cy, START_REVEAL); // deposits in the fog stay hidden until the player finds them
+  s.xps = { xp: 0, m: 0, c: counts(g), picks: [], perk: {} }; // 🏅 a new company starts at 0 XP
   return g;
 }
 

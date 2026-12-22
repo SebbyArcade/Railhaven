@@ -38,8 +38,11 @@ features are rebuilt.
 - **Economy**: no passive income. Money comes only from deliveries and selling. No automatic purchases
   (the game never buys trains, ships or buildings by itself; it is not an idle game).
 - **Towns** grow on a ladder of orders (Hamlet → Village → Town → City → Metropolis → Megacity → endless).
-  Growth needs the player to tap upgrade. Railway level comes from orders filled and unlocks factories,
-  docks and landmarks.
+  Growth needs the player to tap upgrade. Company XP (track, exploring, linking towns, orders, quests) fills
+  endless milestones; each pays a grant and offers a pick of 1 of 3 rewards, and every second milestone raises
+  the Railway level that unlocks factories, docks and landmarks.
+- **Quests**: three challenges always open, a daily timetable with a week of crates, and Mira's story
+  missions. Missing one never costs anything.
 - **Trains run themselves**: each building ships to the nearest place that needs its goods; the player
   manages track, buildings, fleet upgrades and rushes, not per-train routes.
 - **Controls**: one finger pans, two fingers pinch. Selecting a building never zooms. Tapping a toolbar

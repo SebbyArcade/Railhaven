@@ -21,7 +21,7 @@
   #bar { position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
   #bar button { background: #3a2a18; color: #ffe9c4; border: 1px solid #c99a5b; border-radius: 12px; padding: 8px 10px; font-size: 14px; font-weight: 600; min-width: 52px; }
   #bar:has(#shipsBtn:not([style*="none"])) button { font-size: 11px; } /* nine buttons once there are ships */
-  @media (max-width: 480px) { #bar { gap: 3px; width: 98vw; } #bar button { flex: 1; padding: 7px 1px; font-size: 12px; min-width: 0; } }
+  @media (max-width: 480px) { #bar { gap: 3px; width: 98vw; } #bar button { flex: 1; padding: 7px 1px; font-size: 11px; min-width: 0; } #bar:has(#shipsBtn:not([style*="none"])) button { font-size: 10px; } #hud .chip.xp .nm { display: none; } }
   #bar button.on { background: #e8a33c; color: #2a1c0c; border-color: #ffd27a; }
   #hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 56px); width: min(92vw, 520px); background: rgba(28,22,16,.9); border: 1px solid #6b5132; border-radius: 12px; padding: 8px 12px; font-size: 13px; display: none; box-sizing: border-box; }
   #confirm { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 108px); width: min(92vw, 520px); background: #2a1f14; border: 2px solid #c99a5b; border-radius: 14px; padding: 8px 10px; display: none; align-items: center; gap: 8px; box-sizing: border-box; }
@@ -105,6 +105,25 @@
   #card .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; } #card .mini.buy { background: #2f6b3a; color: #fff; border-color: #5cc46a; } #card .mini.sell { background: #6b4a1f; color: #ffe2a8; border-color: #e8a33c; } #card .mini.sure { background: #8a2a2a; color: #fff; border-color: #e85c5c; }
   #card .chips { display: flex; flex-wrap: wrap; gap: 4px; } #card .chip2.ok { background: #2e4a26; border-color: #5cc46a; } #card .chip2.bad { background: #5a2a22; border-color: #e0664f; } #card .row.alert { border-left-color: #e0664f; }
   #hud .chip.tap { pointer-events: auto; cursor: pointer; }
+  #questBtn { position: relative; } #questBtn .qb { position: absolute; top: -6px; right: -4px; background: #e0402a; color: #fff; font-style: normal; font-size: 11px; font-weight: 800; border-radius: 9px; padding: 0 5px; line-height: 16px; } #questBtn .qb:empty { display: none; }
+  #hud .chip.xp { position: relative; border-color: #c99a5b; } #hud .chip.xp b { font-weight: 700; color: #ffe2a8; white-space: nowrap; }
+  #hud .xpbar { position: absolute; left: 9px; right: 9px; bottom: 2px; height: 3px; background: #15110c; border-radius: 2px; overflow: hidden; } #hud .xpbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#e8a33c,#ffd27a); }
+  #hud .chip.xp .badge { position: absolute; top: -6px; right: -6px; background: #e0402a; color: #fff; font-style: normal; font-size: 11px; font-weight: 800; border-radius: 9px; padding: 0 5px; line-height: 16px; }
+  #card .qtabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 38px 8px 0; }
+  #card .qtab { flex: none; position: relative; background: #3a2a18; color: #ffe9c4; border: 1.5px solid #6b5132; border-radius: 12px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 700; }
+  #card .qtab.on { background: #e8a33c; color: #2a1c0c; border-color: #ffd27a; } #card .qtab i { font-style: normal; background: #e0402a; color: #fff; border-radius: 9px; padding: 0 5px; margin-left: 5px; font-size: 11px; }
+  #card .row.q { align-items: center; } #card .row.q.done { opacity: .6; } #card .qrew { display: flex; gap: 4px; margin-top: 4px; } #card .chip2.gold { color: #ffd27a; border-color: #c99a5b; }
+  #card button.claim { flex: none; background: #ffd27a; color: #2a1c0c; border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 800; font-size: 14px; animation: pulse .8s infinite alternate; } #card .claimed { flex: none; color: #9be28f; font-weight: 700; font-size: 13px; }
+  #card .week { background: #2a2016; border: 1.5px solid #c99a5b; border-radius: 14px; padding: 8px 10px; margin-bottom: 6px; } #card .week .line { display: flex; justify-content: space-between; }
+  #card .wtrack { position: relative; height: 46px; margin: 6px 0; } #card .wtrack .bar { position: absolute; left: 20px; right: 20px; top: 16px; margin: 0; } #card .crates { position: absolute; inset: 0; display: flex; justify-content: space-between; }
+  #card .crate { width: 40px; background: #1c1912; border: 2px solid #6b5132; border-radius: 10px; font-size: 18px; padding: 2px 0; color: #f3e6c8; display: flex; flex-direction: column; align-items: center; line-height: 1.1; } #card .crate small { font-size: 10px; }
+  #card .crate.ready { border-color: #ffd27a; background: #3a2c16; animation: pulse .8s infinite alternate; } #card .crate.open { border-color: #5cc46a; background: #24301f; } #card .crate:disabled { opacity: 1; }
+  #card .days { display: flex; gap: 3px; margin: 4px 0 6px; } #card .days span { flex: 1; text-align: center; font-size: 11px; border-radius: 8px; padding: 3px 0; background: #1c1912; color: #a8977a; } #card .days .past { background: #3a2c16; color: #ffd27a; } #card .days .now { background: #e8a33c; color: #2a1c0c; font-weight: 800; }
+  #card .mbig { display: flex; gap: 10px; align-items: center; background: #2a2016; border: 1.5px solid #c99a5b; border-radius: 14px; padding: 8px 10px; } #card .mbig .line { display: flex; justify-content: space-between; font-size: 12px; }
+  #card .medal { width: 46px; height: 46px; flex: none; border-radius: 50%; background: linear-gradient(#ffe2a8,#e8a33c); color: #2a1c0c; font: 900 22px Georgia, serif; display: flex; align-items: center; justify-content: center; border: 3px solid #fff3d6; margin: 0 auto; }
+  #card .pickhead { text-align: center; } #card .pickhead .medal { width: 70px; height: 70px; font-size: 32px; margin: 8px auto 4px; } #card .pickhead h2 { font-family: Georgia, serif; font-size: 24px; } #card .cap { letter-spacing: 2px; color: #ffd27a; font-weight: 800; } #card h3.c { text-align: center; }
+  #card .picks { display: flex; gap: 6px; } #card .pick { flex: 1; min-width: 0; background: #2a2016; border: 1.5px solid #8a6a3e; border-radius: 14px; padding: 8px 6px; color: #f3e6c8; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+  #card .pick .pic { font-size: 30px; } #card .pick .tag { font-size: 10px; letter-spacing: 1px; color: #9fc3e8; font-weight: 800; } #card .pick small { font-size: 12px; color: #d9c7a3; } #card .act.gold { background: #ffd27a; color: #2a1c0c; }
   #viewTag { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 56px); width: max-content; display: none; align-items: center; gap: 8px; background: rgba(28,22,16,.94); border: 1.5px solid #ffd27a; border-radius: 12px; padding: 6px 6px 6px 12px; font-size: 13px; max-width: 92vw; z-index: 6; }
   #viewTag button { background: #3a2a18; color: #ffe9c4; border: 1px solid #c99a5b; border-radius: 9px; padding: 4px 9px; font-weight: 700; }
   #card .vchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
@@ -159,6 +178,7 @@
 <div id="card"></div>
 <div id="bar">
   <button id="buildBtn">🏗 Build</button>
+  <button id="questBtn">📜 Quests<i class="qb"></i></button>
   <button data-mode="rail">🛤 Rails</button>
   <button data-mode="double">═ Double</button>
   <button data-mode="remove">✂ Remove</button>

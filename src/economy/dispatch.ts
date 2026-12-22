@@ -13,6 +13,8 @@ import { tickScouts } from '../world/explore.ts';
 import { tickSweeps } from '../world/landfall.ts';
 import { boomMul, tickBooms } from '../world/booms.ts';
 import { reachedIslands, tickMissions } from '../progress/missions.ts';
+import { initXp, levelOfMile, tickXp } from '../progress/xp.ts';
+import { tickQuests } from '../progress/quests.ts';
 import { capOf, expressMul, fleetIsl, fleetMulOf, FLEET, minLoad, rushDelivered } from './upgrades.ts';
 import { V_MAX } from '../trains/train.ts';
 import { isRev } from '../track/route.ts';
@@ -38,7 +40,7 @@ export const railLevel = (orders: number) => { let L = 0; while (L + 1 < RLV.len
 export const LEVEL_ISLANDS: Record<number, number> = { 5: 2, 7: 3, 9: 4 };
 /** The level orders would give, held back at the first level that needs more islands than you have reached. */
 export function levelNow(g: Game): { L: number; blocked?: { level: number; need: number; have: number } } {
-  const L = railLevel(g.s.orders ?? 0), have = reachedIslands(g).size;
+  const L = levelOfMile(initXp(g).m), have = reachedIslands(g).size; // ⭐ milestones give the Railway level (orders no longer do)
   for (let l = (g.s.rlv ?? 0) + 1; l <= L; l++) { const need = LEVEL_ISLANDS[l] ?? 0; if (need > have) return { L: l - 1, blocked: { level: l, need, have } }; }
   return { L: Math.max(L, g.s.rlv ?? 0) };
 }
@@ -46,7 +48,7 @@ export function levelNow(g: Game): { L: number; blocked?: { level: number; need:
 export function checkLevel(g: Game) {
   const { L, blocked } = levelNow(g);
   if (L > (g.s.rlv ?? 0)) {
-    for (let l = (g.s.rlv ?? 0) + 1; l <= L; l++) { const b = 500 * l; pay(g, b); news(g, `⭐ Railway level ${l}! +$${b.toLocaleString('en-US')}${UNLOCKS[l] ? ' · new: ' + UNLOCKS[l] : ''}`); }
+    for (let l = (g.s.rlv ?? 0) + 1; l <= L; l++) news(g, `⭐ Railway level ${l}!${UNLOCKS[l] ? ' New: ' + UNLOCKS[l] : ''}`); // the milestone already paid its grant
     g.s.rlv = L;
   }
   if (blocked && g.s.sailNag !== blocked.level) { g.s.sailNag = blocked.level; news(g, `⛵ Time to sail: Railway level ${blocked.level} needs ${blocked.need} islands reached (you have ${blocked.have}). Build a ⚓ Dock and land on another island`); }
@@ -407,14 +409,14 @@ function unload(g: Game, t: Train) {
   if (j.to.kind === 'bld') {
     const f = bldOf(g, j.to.id)!, n = Math.min(c.n, Math.floor(factoryRoom(f, k)));
     (f.inbuf ??= {})[k] = (f.inbuf[k] ?? 0) + n;
-    const v = payFor(k, n, c.d, 'factory'); pay(g, v); if (rushDelivered(g, j.to, k, n)) news(g, `⭐ Rush done: the ${INDUSTRIES[f.kind].name} got its ${GOODS[k].name.toLowerCase()}`, { kind: 'bld', id: f.id });
+    const v = payFor(k, n, c.d, 'factory'); pay(g, v); g.s.goods = (g.s.goods ?? 0) + n; if (rushDelivered(g, j.to, k, n)) news(g, `⭐ Rush done: the ${INDUSTRIES[f.kind].name} got its ${GOODS[k].name.toLowerCase()}`, { kind: 'bld', id: f.id });
     t.lastPay = { pay: Math.round(v), at: g.s.t, n, good: k, to: j.to }; tripDone(t, v);
     c.n -= n;
     if (c.n > 0) { j.to = nearestTown(g, t) ?? j.to; j.phase = 'toDrop'; sendLoaded(g, t); return; }
     t.cargo = undefined; endJob(t); return;
   }
   const town = siteOf(g, j.to.id)!;
-  const p = deliverToTown(g, town, k, c.n, tradeRoom(g, town, k));
+  const p = deliverToTown(g, town, k, c.n, tradeRoom(g, town, k)); g.s.goods = (g.s.goods ?? 0) + c.n;
   // 🏛 town projects pay more; while its order waits on goods from the outer islands, the rest of the order pays in full
   const v = (payFor(k, p.order + p.trade, c.d, 'order') + payFor(k, p.steady, c.d, steadyFull(g, town, k) ? 'order' : 'steady') + payFor(k, p.surplus, c.d, 'extra')) * payMul(g, town) * boomMul(g, town);
   pay(g, v); if (rushDelivered(g, j.to, k, p.order)) news(g, `⭐ Rush done: ${town.name} got its ${GOODS[k].name.toLowerCase()}`, { kind: 'town', id: town.id });
@@ -450,7 +452,7 @@ function nearestTown(g: Game, t: Train): { kind: 'town'; id: number } | null {
 /** Goods trains run themselves: each idle train collects the best waiting load and takes it where the plan says. */
 export function tickTrains(g: Game, dt: number) {
   tickShips(g, dt); tickScouts(g, dt); tickSweeps(g, dt);
-  if (Math.floor(g.s.t) !== Math.floor(g.s.t - dt)) { tickMissions(g); tickBooms(g); if (Math.floor(g.s.t) % 5 === 0) { checkLevel(g); tickTrade(g); } } // reaching an island can let a held level through
+  if (Math.floor(g.s.t) !== Math.floor(g.s.t - dt)) { tickMissions(g); tickBooms(g); tickXp(g); tickQuests(g); if (Math.floor(g.s.t) % 5 === 0) { checkLevel(g); tickTrade(g); } } // reaching an island can let a held level through
   let plan: Plan | null = null;
   const P = () => (plan ??= shipPlan(g));
   const fm = fleetMul(g.s.trains.length);
@@ -467,6 +469,7 @@ export function tickTrains(g: Game, dt: number) {
     news(g, `💰 Train ${t.id} delivered its load and was sold for $${v.toLocaleString('en-US')}`);
   }
   for (const t of g.s.trains) {
+    if (t.v > 0) g.s.dist = (g.s.dist ?? 0) + t.v * dt / 32; // squares travelled, for 🎯 challenges
     if (t.v > 0) { const c = UPKEEP * fm * fleetMulOf(g, 'rep', fleetIsl(g, t)) * dt; g.s.money -= c; g.s.upkeep = (g.s.upkeep ?? 0) + c; t.run = (t.run ?? 0) + c; }
     const j = t.job;
     // held up: a train with somewhere to go standing still (not loading, reversing, broken down or resting aside)

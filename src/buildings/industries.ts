@@ -6,6 +6,7 @@ import { isMountainFoot } from '../world/sites.ts';
 import { hallAt, hallsOf, stationLinkError } from './stations.ts';
 import { specMul } from '../world/specialty.ts';
 import { kindMul, ruinsMul } from '../world/explore.ts';
+import { buildMul } from '../progress/perks.ts';
 
 /** Goods and what they are worth per unit (the old game's `rate`). */
 export const GOODS = {
@@ -213,7 +214,7 @@ export const ramp = (base: number, same: number, other: number) => Math.round(ba
 export function priceOf(g: Game, kind: IndustryKind, isl = g.world.home): number {
   const n = g.world.n; let same = 0, other = 0;
   for (const b of g.s.buildings ?? []) if (b.kind === kind) { if (g.world.islandOf[yardSquares(n, b)[0]!] === isl) same++; else other++; }
-  return ramp(INDUSTRIES[kind].price, same, other);
+  return ramp(INDUSTRIES[kind].price * buildMul(g), same, other); // 🏅 Builders' Yard pick
 }
 /** The island a building (or a planned one) stands on. */
 export const islandAtYard = (g: Game, b: Pick<Building, 'x' | 'y' | 'horizontal' | 'side'>) => g.world.islandOf[yardSquares(g.world.n, b as Building)[0]!]!;

@@ -1,6 +1,7 @@
 import type { Game } from '../state.ts';
 import { isRevealed } from '../world/fog.ts';
 import { T } from '../world/terrain.ts';
+import { bridgeMul, trackMul } from '../progress/perks.ts';
 
 /** Track prices carried over from the old game: grass and forest $5, hills $15, tunnels $250 (after the Foundry). Bridges by distance from land. */
 export const TRACK_COST = { flat: 5, hills: 15, tunnel: 250, bridge: [0, 500, 1500, 3500], double: 40 };
@@ -41,15 +42,15 @@ export function squareCost(g: Game, i: number): number | string {
   const site = g.s.sites.find(s => s.x === x && s.y === y);
   if (site && site.kind !== 'town') return site.kind === 'plot' ? 'A settlement site: tap its 🚩 flag to found a town, then lay track onto it' : 'A deposit: build a mine on it instead';
   const t = g.world.terr[i]!;
-  if (t === T.Mountain) return (g.s.parks ?? []).some(p => p.k === 'foundry') ? TRACK_COST.tunnel // ⛰ the Foundry digs tunnels
+  if (t === T.Mountain) return (g.s.parks ?? []).some(p => p.k === 'foundry') ? Math.round(TRACK_COST.tunnel * trackMul(g)) // ⛰ the Foundry digs tunnels
     : 'Mountains block track: build the ⛰ Foundry in Ashford (its card → Town projects) to dig tunnels';
   if (t === T.Water) {
     if (g.world.deep[i]) return 'Open sea: build a dock and use ships';
     const d = landDistance(g, i);
     if (d > BRIDGE_MAX_FROM_LAND) return `Too far from land for a bridge (max ${BRIDGE_MAX_FROM_LAND} squares out)`;
-    return TRACK_COST.bridge[d]!;
+    return Math.round(TRACK_COST.bridge[d]! * bridgeMul(g)); // 🏅 Bridge Engineers pick
   }
-  return t === T.Hills ? TRACK_COST.hills : TRACK_COST.flat;
+  return Math.round((t === T.Hills ? TRACK_COST.hills : TRACK_COST.flat) * trackMul(g)); // 🏅 Navvy Gangs pick
 }
 
 /** A strait bridge (after the 🌉 Bridge Works) may join two islands across at most this many squares of water, at this price a square. */
