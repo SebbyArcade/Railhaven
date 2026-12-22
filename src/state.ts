@@ -133,6 +133,12 @@ export interface GameState {
   trade?: Record<number, import('./economy/trade.ts').TradeOrder>;
   /** trade orders filled */
   tradeDone?: number;
+  /** 🏅 Company XP, milestones, picks waiting and perks chosen */
+  xps?: import('./progress/xp.ts').XpState;
+  /** 📜 challenges and the daily timetable */
+  qs?: import('./progress/quests.ts').QuestState;
+  /** squares travelled by all trains, and goods delivered (for challenges) */
+  dist?: number; goods?: number;
 }
 
 /** The running game: saved state plus the world rebuilt from the seed. */
@@ -181,4 +187,6 @@ export interface Game {
   terrainDirty?: (squares: number[]) => void;
   /** forest squares already redrawn as saplings */
   sapl?: Set<number>;
+  /** the player's calendar day and the Monday of their week (set by the screen; the daily timetable needs them, the bot has none) */
+  today?: string; week?: string;
 }

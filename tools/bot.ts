@@ -1,6 +1,6 @@
 // A simple bot player: builds what open orders need, lays track to it, buys trains, grows towns, links and founds
 // towns, upgrades buildings and the fleet; docks, landings, ships, island trains, landmarks and expeditions; follows
-// the 🚦 advice (doubles held-up track). No screen. Usage: npx vite-node tools/bot.ts [seed] [minutes]
+// the 🚦 advice (doubles held-up track). No screen. Usage: node --experimental-transform-types tools/bot.ts [seed] [minutes]
 // PLAYTEST=1 adds a problem watcher (tools/playtest-watch.ts): money pace, idle/stuck/overlapping trains, broken card text.
 import { newGame, trackChanged } from '../src/game.ts';
 import { outputOf, bestPlacement, build, type Building, info, isFactory, isLinked, lockedText, priceOf, yardSquares, type IndustryKind, INDUSTRIES, type Good } from '../src/buildings/industries.ts';
@@ -253,7 +253,7 @@ for (let s = 0; s < minutes * 60; s++) {
   if (s % 5 === 0) { if (checkStuck(g)) rescues++; }
   if (s % 10 === 0) { try { think(); } catch (e) { log.push(`  BOT ERROR ${(e as Error).stack?.split('\n').slice(0, 3).join(' | ')}`); } }
   if (process.env.PLAYTEST && s % 60 === 59) monitor(g);
-  if (s % 300 === 299) log.push(`min ${Math.round((s + 1) / 60)}: $${Math.round(g.s.money)} earned $${Math.round(g.s.earned ?? 0)} orders ${g.s.orders ?? 0} level ${g.s.rlv ?? 0} towns ${g.s.sites.filter(t => t.kind === 'town' && townLinked(g, t)).length} trains ${g.s.trains.length} ships ${g.s.ships?.length ?? 0} islands ${reachedIslands(g).size} buildings ${(g.s.buildings ?? []).length}`);
+  if (s % 300 === 299) log.push(`min ${Math.round((s + 1) / 60)}: $${Math.round(g.s.money)} earned $${Math.round(g.s.earned ?? 0)} orders ${g.s.orders ?? 0} level ${g.s.rlv ?? 0} milestone ${g.s.xps?.m ?? 0} xp ${Math.floor(g.s.xps?.xp ?? 0)} picks ${g.s.xps?.picks.length ?? 0} [${Object.entries(g.s.xps?.c ?? {}).map(([k, v]) => k + ':' + Math.round(v)).join(' ')} bonus:${g.s.xps?.bonus ?? 0}] towns ${g.s.sites.filter(t => t.kind === 'town' && townLinked(g, t)).length} trains ${g.s.trains.length} ships ${g.s.ships?.length ?? 0} islands ${reachedIslands(g).size} buildings ${(g.s.buildings ?? []).length}`);
 }
 if (process.env.PLAYTEST) report(g);
 const idle = g.s.trains.filter(t => !t.job).length;

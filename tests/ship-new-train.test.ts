@@ -13,7 +13,7 @@ describe('⛴ a new train for another island runs to the dock and sails over', (
   it('leaves the engine shed, runs on the rails to the dock, goes aboard a boat and lands on the island', () => {
     const { g, dock, landing } = dockAndLanding(4242), n = g.world.n;
     expect(shipNewWhy(g, landing)).toBe('');
-    const m0 = g.s.money, price = trainPrice(g) + FERRY_FEE;
+    const m0 = g.s.money, e0 = g.s.earned ?? 0, price = trainPrice(g) + FERRY_FEE;
     const t = buyTrainAt(g, landing); if (typeof t === 'string') throw new Error(t);
     expect(g.s.money).toBeCloseTo(m0 - price);
     expect(islandOfTrain(g, t)).toBe(g.world.home); // it starts at the engine shed, not on the landing
@@ -30,7 +30,7 @@ describe('⛴ a new train for another island runs to the dock and sails over', (
     expect(aboard).toBe(true);
     expect(landed).toBe(true);
     expect(g.s.ferries ?? []).toHaveLength(0);
-    expect(g.s.money).toBeLessThanOrEqual(m0 - price); // running costs on the way, no refund
+    expect(g.s.money - ((g.s.earned ?? 0) - e0)).toBeLessThanOrEqual(m0 - price); // running costs on the way, no refund (🏅 milestone grants on the way don't count)
   });
 
   it('with no dock joined to the engine shed by rail, it says why and charges nothing', () => {

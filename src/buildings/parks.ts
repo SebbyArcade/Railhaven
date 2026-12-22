@@ -5,6 +5,7 @@ import { labelAt } from '../render/stations.ts';
 import { hash } from '../core/rng.ts';
 import { takenSquares, yardSet } from './industries.ts';
 import { hallsOf } from './stations.ts';
+import { payPerk } from '../progress/perks.ts';
 
 /**
  * 🌳 Town parks and 🏛 town projects, as in the old game. Each one takes one square near the town, is drawn there,
@@ -61,7 +62,7 @@ export function orderMul(g: Game, t: Site): number {
 export function payMul(g: Game, t: Site): number {
   let m = 1;
   for (const p of g.s.parks ?? []) if (p.town === t.id) m += projectOf(p.k)?.pay ?? 0;
-  return m;
+  return m * payPerk(g); // 🏅 Market Days pick
 }
 
 /** The park or project standing on a square. */

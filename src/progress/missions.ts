@@ -6,6 +6,7 @@ import { islandName, islandOfB, linkedDocks } from '../ships/docks.ts';
 import { islandSpec, SPEC_TEXT } from '../world/specialty.ts';
 import { isRevealed } from '../world/fog.ts';
 import { lessonOn, tickLessons } from './lessons.ts';
+import { addXp } from './xp.ts';
 
 /**
  * Missions with Mira the dispatcher (the old game's final design, v258+). One main mission and two side missions,
@@ -282,10 +283,10 @@ export function tickMissions(g: Game) {
   const finish = (m: Mission, main: boolean): boolean => {
     const p = progress(g, m); if (!p) return true;
     if (p.v < p.of) return false;
-    g.s.money += m.reward; g.s.earned = (g.s.earned ?? 0) + m.reward;
+    g.s.money += m.reward; g.s.earned = (g.s.earned ?? 0) + m.reward; addXp(g, Math.round((main ? 40 : 20) * (1 + act / 4)));
     M.done.push({ id: m.id, title: m.title, min: Math.round(g.s.t / 60), reward: m.reward }); if (M.done.length > 30) M.done.shift();
     if (main) M.lastTy = m.ty;
-    news(g, `✅ Mission done: ${m.title} · +$${m.reward.toLocaleString('en-US')}`);
+    news(g, `✅ Mission done: ${m.title} · +$${m.reward.toLocaleString('en-US')} · +${Math.round((main ? 40 : 20) * (1 + act / 4))} XP`);
     return true;
   };
   if (M.main && finish(M.main, true)) M.main = null;

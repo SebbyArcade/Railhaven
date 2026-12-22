@@ -1,7 +1,7 @@
 import type { Game } from '../state.ts';
 import { capOf, GOODS, type Good, INDUSTRIES, isFactory, isLinked } from '../buildings/industries.ts';
 import { orderOf, sizeName, stepOf, townLinked } from '../economy/towns.ts';
-import { RLV } from '../economy/dispatch.ts';
+import { barOf } from '../progress/xp.ts';
 import { shipPlan, siteOf, bldOf } from '../economy/shipping.ts';
 import { reachedIslands } from '../progress/missions.ts';
 import { placeName } from './mapviews.ts';
@@ -16,7 +16,7 @@ export function gameReport(g: Game): string {
   const lines: string[] = [];
   lines.push(`RAILHAVEN GAME REPORT (rebuild) · seed ${s.seed} · ${Math.floor(min)} min played`);
   lines.push(`Money ${money(s.money)} · earned ${money(earned)} · running costs (trains and bridges) ${money(upkeep)} · average ${money(min > 0.5 ? (earned - upkeep) / min : 0)}/min`);
-  lines.push(`Railway level ${L} · ${o} order${o === 1 ? '' : 's'} filled${RLV[L + 1] !== undefined ? ` (next level at ${RLV[L + 1]})` : ' (top level)'}`);
+  { const B = barOf(g); lines.push(`Milestone ${B.m} (${B.name}) · ${B.xp} XP, next at ${B.hi} · Railway level ${L} · ${o} order${o === 1 ? '' : 's'} filled`); }
   const isl = reachedIslands(g);
   lines.push(`Islands reached: ${[...isl].map(j => g.world.islands[j]?.name ?? `island ${j}`).join(', ')}`);
   const idle = s.trains.filter(t => !t.job).length;

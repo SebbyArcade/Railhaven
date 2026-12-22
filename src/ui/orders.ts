@@ -13,7 +13,8 @@ import { jams } from '../economy/jams.ts';
 import { isDock, islandOfB, railIsleOfB } from '../ships/docks.ts';
 import { railIsle, sameRail } from '../track/isles.ts';
 import { TRACK_COST } from '../track/rules.ts';
-import { LEVEL_ISLANDS, levelNow, RLV, UNLOCKS } from '../economy/dispatch.ts';
+import { LEVEL_ISLANDS, levelNow, UNLOCKS } from '../economy/dispatch.ts';
+import { barOf, mileOfLevel, XP } from '../progress/xp.ts';
 import { fmtMoney } from './hud.ts';
 import { bodyPoint } from '../trains/train.ts';
 import { TILE } from '../world/terrain.ts';
@@ -114,15 +115,13 @@ export function bottlenecks(g: Game, plan = shipPlan(g)): { good: Good; towns: S
 
 /** The 📋 Orders board: Railway level, what needs you, then every town's order on the railway, nearest to done first. */
 export function ordersHtml(g: Game): string {
-  const L = g.s.rlv ?? 0, o = g.s.orders ?? 0, next = RLV[L + 1], prev = RLV[L] ?? 0;
-  let h = `<div class="head"><b class="big">📋</b><div><h2>Orders</h2><span class="chip2">⭐ Railway level ${L}</span> <span class="chip2">${o} order${o === 1 ? '' : 's'} filled</span></div></div>`;
-  if (next !== undefined) {
-    h += `<div class="row"><b class="ico">⭐</b><div class="grow"><div class="line"><span>Level ${L + 1}</span><span>${o} / ${next}</span></div>${bar((o - prev) / (next - prev), '#ffd27a')}`
-      + `<small>${UNLOCKS[L + 1] ? `Unlocks ${UNLOCKS[L + 1]}` : 'Every order filled counts'}</small></div></div>`;
-    const bl = levelNow(g).blocked;
-    if (bl) h += `<div class="warn">⛵ Level ${bl.level} also needs ${bl.need} islands reached: you have ${bl.have}. Build a ⚓ Dock and land on another island</div>`;
-    else if (LEVEL_ISLANDS[L + 1]) h += `<small class="why">⛵ Level ${L + 1} also needs ${LEVEL_ISLANDS[L + 1]} islands reached (Ashford Isle counts as one)</small>`;
-  } else h += `<div class="gift">⭐ Top Railway level: every order still pays</div>`;
+  const L = g.s.rlv ?? 0, o = g.s.orders ?? 0, B = barOf(g), nextL = L < 9 ? mileOfLevel(L + 1) : undefined;
+  let h = `<div class="head"><b class="big">📋</b><div><h2>Orders</h2><span class="chip2">🏅 Milestone ${B.m}</span> <span class="chip2">⭐ Railway level ${L}</span> <span class="chip2">${o} order${o === 1 ? '' : 's'} filled</span></div></div>`;
+  h += `<div class="row"><b class="ico">🏅</b><div class="grow"><div class="line"><span>Milestone ${B.m + 1}: ${B.next}</span><span>${B.xp.toLocaleString('en-US')} / ${B.hi.toLocaleString('en-US')} XP</span></div>${bar(B.f, '#ffd27a')}`
+    + `<small>${nextL !== undefined ? `Railway level ${L + 1} comes with milestone ${nextL}${UNLOCKS[L + 1] ? ` and unlocks ${UNLOCKS[L + 1]}` : ''}. ` : ''}Every order filled earns ${XP.order} XP</small></div><button class="mini" data-act="mile">Open ›</button></div>`;
+  const bl = levelNow(g).blocked;
+  if (bl) h += `<div class="warn">⛵ Railway level ${bl.level} also needs ${bl.need} islands reached: you have ${bl.have}. Build a ⚓ Dock and land on another island</div>`;
+  else if (LEVEL_ISLANDS[L + 1]) h += `<small class="why">⛵ Railway level ${L + 1} also needs ${LEVEL_ISLANDS[L + 1]} islands reached (Ashford Isle counts as one)</small>`;
   const plan = shipPlan(g), stuck = stuckList(g, plan);
   h += rushBox(g, plan);
   if (stuck.length) {
